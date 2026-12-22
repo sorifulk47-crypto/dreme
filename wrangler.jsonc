@@ -1,6 +1,6 @@
 {
-  "name": "dream-shop",
-  "compatibility_date": "2026-12-01",
+  "name": "dreme",
+  "compatibility_date": "2025-09-01",
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"

@@ -4,9 +4,8 @@
 কোনো API key বা ডেটাবেস লাগবে না—এটি সরাসরি স্ট্যাটিক ওয়েবসাইট হিসেবে চলবে।
 
 ## ফাইলগুলো যা যোগ করা হয়েছে
-- `public/_redirects` — যেকোনো পেজ রিফ্রেশ করলে 404 না দেখিয়ে ঠিকমতো লোড করবে।
 - `public/_headers` — সিকিউরিটি ও ফাস্ট ক্যাশিং হেডার।
-- `wrangler.jsonc` — Cloudflare Workers Static Assets / Wrangler কনফিগারেশন।
+- `wrangler.jsonc` — Cloudflare Workers Static Assets কনফিগারেশন (`"name": "dreme"` এবং `"not_found_handling": "single-page-application"` যা `_redirects` ছাড়াই সব SPA রাউট সাপোর্ট করে)।
 
 ## পদ্ধতি ১: Cloudflare Pages (GitHub দিয়ে — সবচেয়ে সহজ)
 1. এই প্রোজেক্টটি আপনার GitHub অ্যাকাউন্টে push করুন।
