@@ -111,7 +111,7 @@ export function InfoPages({ route, onBack, onNavigate }: InfoPagesProps) {
               Get in Touch
             </p>
             <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F5F2EB]">
-              Contact Us
+              Contact / WhatsApp Support
             </h1>
             <p className="mt-2 text-sm text-[#A9A295] max-w-2xl">
               Have a question about an order, product availability, or delivery? Message us directly on WhatsApp for the fastest response.
@@ -311,7 +311,7 @@ export function InfoPages({ route, onBack, onNavigate }: InfoPagesProps) {
       {route === 'returns' && (
         <PolicyLayout
           kicker="Store Policies"
-          title="Return & Refund Policy"
+          title="Refund / Return Policy"
           sections={[
             {
               heading: 'Damaged or Incorrect Items',
@@ -338,9 +338,9 @@ export function InfoPages({ route, onBack, onNavigate }: InfoPagesProps) {
         {(
           [
             ['about', 'About Us'],
-            ['contact', 'Contact Us'],
+            ['contact', 'Contact / WhatsApp Support'],
             ['shipping', 'Shipping Policy'],
-            ['returns', 'Return & Refund Policy'],
+            ['returns', 'Refund / Return Policy'],
             ['privacy', 'Privacy Policy'],
             ['terms', 'Terms & Conditions'],
           ] as [PageRoute, string][]

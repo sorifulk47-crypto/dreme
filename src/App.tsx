@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
 import { DEFAULT_CATEGORIES, DEFAULT_PRODUCTS } from './data/catalog';
 import { AdminPanelView } from './components/AdminPanelView';
 import { CartDrawer } from './components/CartDrawer';
@@ -20,6 +20,7 @@ import { InlineOrderFlow } from './components/InlineOrderFlow';
 import { OrderConfirmationView } from './components/OrderConfirmationView';
 import { ProductDetailView } from './components/ProductDetailView';
 import { TrackOrderModal } from './components/TrackOrderModal';
+import { applyPageSeo } from './utils/seo';
 import type {
   CartItem,
   Category,
@@ -32,7 +33,7 @@ import type {
 const STORAGE_KEYS = {
   products: 'dreamshop_products_v2',
   categories: 'dreamshop_categories_v2',
-  cart: 'dreamshop_cart_v2',
+  cart: 'dreamshop_cart_v3',
   address: 'dreamshop_address_v2',
 };
 
@@ -47,6 +48,69 @@ const EMPTY_ADDRESS: CustomerAddress = {
   pinCode: '',
 };
 
+const STATIC_ROUTE_PATHS: Record<Exclude<PageRoute, 'product'>, string> = {
+  home: '/',
+  categories: '/categories',
+  'best-sellers': '/best-sellers',
+  'new-arrivals': '/new-arrivals',
+  offers: '/offers',
+  checkout: '/checkout',
+  'order-confirmation': '/order-confirmation',
+  admin: '/admin',
+  about: '/about',
+  contact: '/contact',
+  privacy: '/privacy',
+  terms: '/terms',
+  shipping: '/shipping',
+  returns: '/returns',
+};
+
+function parseLocation(pathname: string): {
+  route: PageRoute;
+  productSlug: string | null;
+  categoryId: string | null;
+} {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+
+  const productMatch = clean.match(/^\/product\/([^/]+)$/i);
+  if (productMatch) {
+    return {
+      route: 'product',
+      productSlug: decodeURIComponent(productMatch[1]).toLowerCase(),
+      categoryId: null,
+    };
+  }
+
+  const categoryMatch = clean.match(/^\/categories\/([^/]+)$/i);
+  if (categoryMatch) {
+    return {
+      route: 'categories',
+      productSlug: null,
+      categoryId: decodeURIComponent(categoryMatch[1]),
+    };
+  }
+
+  const matchedEntry = (
+    Object.entries(STATIC_ROUTE_PATHS) as [Exclude<PageRoute, 'product'>, string][]
+  ).find(([, path]) => path === clean.toLowerCase());
+
+  if (matchedEntry) {
+    return { route: matchedEntry[0], productSlug: null, categoryId: null };
+  }
+
+  return { route: 'home', productSlug: null, categoryId: null };
+}
+
+function buildPath(route: PageRoute, productSlug?: string | null, categoryId?: string | null): string {
+  if (route === 'product' && productSlug) {
+    return `/product/${encodeURIComponent(productSlug)}`;
+  }
+  if (route === 'categories' && categoryId) {
+    return `/categories/${encodeURIComponent(categoryId)}`;
+  }
+  return STATIC_ROUTE_PATHS[route === 'product' ? 'home' : route];
+}
+
 function readStorage<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
@@ -56,9 +120,40 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function upgradeImageUrl(url?: string): string | undefined {
+  const map: Record<string, string> = {
+    '/images/prod-magic-book.jpg': '/images/prod-magic-book-hd.jpg',
+    '/images/hero-magic-book-scene.jpg': '/images/hero-magic-book-scene-hd.jpg',
+    '/images/prod-premium-attar.jpg': '/images/prod-premium-attar-hd.jpg',
+    '/images/prod-kitchen-blender.jpg': '/images/prod-kitchen-blender-hd.jpg',
+    '/images/prod-wireless-earbuds.jpg': '/images/prod-wireless-earbuds-hd.jpg',
+    '/images/cat-perfume.jpg': '/images/cat-perfume-hd.jpg',
+    '/images/cat-appliances.jpg': '/images/cat-appliances-hd.jpg',
+    '/images/cat-books.jpg': '/images/cat-books-hd.jpg',
+    '/images/cat-electronics.jpg': '/images/cat-electronics-hd.jpg',
+    '/images/cat-fashion.jpg': '/images/cat-fashion-hd.jpg',
+    '/images/cat-kitchen.jpg': '/images/cat-kitchen-hd.jpg',
+    '/images/cat-gifts.jpg': '/images/cat-gifts-hd.jpg',
+  };
+  return url ? map[url] ?? url : url;
+}
+
 export default function App() {
-  const [route, setRoute] = useState<PageRoute>('home');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const initialLocation = useMemo(
+    () =>
+      typeof window !== 'undefined'
+        ? parseLocation(window.location.pathname)
+        : { route: 'home' as PageRoute, productSlug: null, categoryId: null },
+    [],
+  );
+
+  const [route, setRoute] = useState<PageRoute>(initialLocation.route);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
+    initialLocation.categoryId,
+  );
+  const [activeProductSlug, setActiveProductSlug] = useState<string | null>(
+    initialLocation.productSlug,
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -66,32 +161,19 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [lastOrder, setLastOrder] = useState<OrderSnapshot | null>(null);
 
-  const upgradeImageUrl = (url?: string): string | undefined => {
-    const map: Record<string, string> = {
-      '/images/prod-magic-book.jpg': '/images/prod-magic-book-hd.jpg',
-      '/images/hero-magic-book-scene.jpg': '/images/hero-magic-book-scene-hd.jpg',
-      '/images/prod-premium-attar.jpg': '/images/prod-premium-attar-hd.jpg',
-      '/images/prod-kitchen-blender.jpg': '/images/prod-kitchen-blender-hd.jpg',
-      '/images/prod-wireless-earbuds.jpg': '/images/prod-wireless-earbuds-hd.jpg',
-      '/images/cat-perfume.jpg': '/images/cat-perfume-hd.jpg',
-      '/images/cat-appliances.jpg': '/images/cat-appliances-hd.jpg',
-      '/images/cat-books.jpg': '/images/cat-books-hd.jpg',
-      '/images/cat-electronics.jpg': '/images/cat-electronics-hd.jpg',
-      '/images/cat-fashion.jpg': '/images/cat-fashion-hd.jpg',
-      '/images/cat-kitchen.jpg': '/images/cat-kitchen-hd.jpg',
-      '/images/cat-gifts.jpg': '/images/cat-gifts-hd.jpg',
-    };
-    return url ? map[url] ?? url : url;
-  };
-
   const [products, setProducts] = useState<Product[]>(() => {
     const saved = readStorage<Product[]>(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
     if (!Array.isArray(saved) || saved.length === 0) return DEFAULT_PRODUCTS;
-    return saved.map((item) => ({
-      ...item,
-      imageUrl: upgradeImageUrl(item.imageUrl) ?? item.imageUrl,
-      heroImageUrl: upgradeImageUrl(item.heroImageUrl),
-    }));
+    return saved.map((item) => {
+      const defaults = DEFAULT_PRODUCTS.find((d) => d.id === item.id);
+      return {
+        ...item,
+        imageUrl: upgradeImageUrl(item.imageUrl) ?? item.imageUrl,
+        heroImageUrl: upgradeImageUrl(item.heroImageUrl),
+        specifications: item.specifications ?? defaults?.specifications,
+        usageGuide: item.usageGuide ?? defaults?.usageGuide,
+      };
+    });
   });
 
   const [categories, setCategories] = useState<Category[]>(() => {
@@ -103,18 +185,15 @@ export default function App() {
     }));
   });
 
-  // Start with Magic Book for Kids pre-loaded in cart (qty 1) matching approved design!
+  // Always start with an honest empty cart (0 items — no fake badge count!)
   const [cart, setCart] = useState<CartItem[]>(() => {
     const saved = readStorage<CartItem[] | null>(STORAGE_KEYS.cart, null);
-    if (Array.isArray(saved)) return saved;
-    return [{ productId: DEFAULT_PRODUCTS[0].id, quantity: 1 }];
+    return Array.isArray(saved) ? saved : [];
   });
 
   const [savedAddress, setSavedAddress] = useState<CustomerAddress>(() =>
     readStorage<CustomerAddress>(STORAGE_KEYS.address, EMPTY_ADDRESS),
   );
-
-  const [activeProductId, setActiveProductId] = useState<string>(DEFAULT_PRODUCTS[0].id);
 
   useEffect(() => {
     try {
@@ -148,6 +227,18 @@ export default function App() {
     }
   }, [savedAddress]);
 
+  // Browser back/forward navigation support
+  useEffect(() => {
+    const handlePopState = () => {
+      const parsed = parseLocation(window.location.pathname);
+      setRoute(parsed.route);
+      setActiveProductSlug(parsed.productSlug);
+      setSelectedCategoryId(parsed.categoryId);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
@@ -171,20 +262,56 @@ export default function App() {
     [activeProducts],
   );
 
+  const activeProduct = useMemo(() => {
+    if (!activeProductSlug) return null;
+    const normalized = activeProductSlug.toLowerCase();
+    return (
+      activeProducts.find(
+        (p) => p.slug.toLowerCase() === normalized || p.id.toLowerCase() === normalized,
+      ) ?? null
+    );
+  }, [activeProducts, activeProductSlug]);
+
+  // Keep page <title>, OpenGraph, Twitter cards, canonical URL, and Product JSON-LD in sync
+  useEffect(() => {
+    applyPageSeo({
+      route,
+      product: route === 'product' ? activeProduct : null,
+    });
+  }, [route, activeProduct]);
+
   const cartCount = useMemo(
     () => cart.reduce((sum, item) => sum + item.quantity, 0),
     [cart],
   );
 
+  const pushRoute = (
+    nextRoute: PageRoute,
+    opts?: { productSlug?: string | null; categoryId?: string | null },
+  ) => {
+    const nextPath = buildPath(nextRoute, opts?.productSlug, opts?.categoryId);
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setRoute(nextRoute);
+    if (opts?.productSlug !== undefined) setActiveProductSlug(opts.productSlug);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleNavigate = (nextRoute: PageRoute, categoryId?: string) => {
+    let nextCategoryId: string | null = selectedCategoryId;
     if (categoryId !== undefined) {
-      setSelectedCategoryId(categoryId || null);
+      nextCategoryId = categoryId || null;
+      setSelectedCategoryId(nextCategoryId);
     } else if (nextRoute === 'home') {
+      nextCategoryId = null;
       setSelectedCategoryId(null);
       setSearchQuery('');
     }
-    setRoute(nextRoute);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    pushRoute(nextRoute, {
+      productSlug: null,
+      categoryId: nextRoute === 'categories' ? nextCategoryId : null,
+    });
   };
 
   const handleSelectCategory = (categoryId: string | null) => {
@@ -196,9 +323,11 @@ export default function App() {
   };
 
   const handleOpenProduct = (productId: string) => {
-    setActiveProductId(productId);
-    setRoute('product');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const found =
+      activeProducts.find((p) => p.id === productId) ??
+      products.find((p) => p.id === productId);
+    const slug = found?.slug || productId;
+    pushRoute('product', { productSlug: slug });
   };
 
   const handleAddToCart = (productId: string, quantity = 1, openDrawer = false) => {
@@ -223,8 +352,7 @@ export default function App() {
   const handleOrderNow = (productId: string, quantity = 1) => {
     handleAddToCart(productId, quantity, false);
     setCartOpen(false);
-    setRoute('checkout');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    pushRoute('checkout', { productSlug: null });
   };
 
   const handleUpdateCartQuantity = (productId: string, delta: number) => {
@@ -248,7 +376,7 @@ export default function App() {
     setCart((prev) => prev.filter((item) => item.productId !== productId));
   };
 
-  // Admin CRUD handlers (persisted in LocalStorage)
+  // Admin CRUD handlers (persisted in LocalStorage — accessible via /admin only)
   const handleSaveProduct = (updated: Product) => {
     setProducts((prev) => {
       const exists = prev.some((p) => p.id === updated.id);
@@ -256,7 +384,6 @@ export default function App() {
         ? prev.map((p) => (p.id === updated.id ? updated : p))
         : [...prev, updated];
 
-      // Ensure only one product carries isHero if the user switches hero
       if (updated.isHero) {
         next = next.map((p) =>
           p.id === updated.id ? p : { ...p, isHero: false },
@@ -288,7 +415,7 @@ export default function App() {
   const handleResetDefaults = () => {
     setProducts(DEFAULT_PRODUCTS);
     setCategories(DEFAULT_CATEGORIES);
-    setCart([{ productId: DEFAULT_PRODUCTS[0].id, quantity: 1 }]);
+    setCart([]);
   };
 
   const filteredProducts = useMemo(() => {
@@ -310,9 +437,6 @@ export default function App() {
       return true;
     });
   }, [activeProducts, route, selectedCategoryId, searchQuery]);
-
-  const activeProduct =
-    activeProducts.find((p) => p.id === activeProductId) ?? heroProduct;
 
   const isInfoPage =
     route === 'about' ||
@@ -395,8 +519,7 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onOpenFullCheckout={() => {
-                setRoute('checkout');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                pushRoute('checkout', { productSlug: null });
               }}
             />
           </>
@@ -430,15 +553,31 @@ export default function App() {
           </>
         )}
 
-        {route === 'product' && (
-          <ProductDetailView
-            product={activeProduct}
-            onBack={() => handleNavigate('home')}
-            onAddToCart={(id, qty) => handleAddToCart(id, qty, true)}
-            onBuyNow={handleOrderNow}
-            onOpenAdmin={() => handleNavigate('admin')}
-          />
-        )}
+        {route === 'product' &&
+          (activeProduct ? (
+            <ProductDetailView
+              product={activeProduct}
+              onBack={() => handleNavigate('home')}
+              onAddToCart={(id, qty) => handleAddToCart(id, qty, true)}
+              onBuyNow={handleOrderNow}
+              onShareToast={showToast}
+            />
+          ) : (
+            <section className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+              <h1 className="font-serif text-3xl text-[#F5E6B3]">Product Not Found</h1>
+              <p className="text-sm text-[#A9A295]">
+                This product link may be outdated or no longer available. Browse our active products on the homepage.
+              </p>
+              <button
+                type="button"
+                onClick={() => handleNavigate('home')}
+                className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-gradient-to-b from-[#FFE082] to-[#E5A924] text-[#0B0A07] text-xs font-bold cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back to Dream Shop
+              </button>
+            </section>
+          ))}
 
         {route === 'checkout' && (
           <CheckoutView
@@ -450,8 +589,7 @@ export default function App() {
             onSaveAddress={setSavedAddress}
             onOrderReady={(snapshot) => {
               setLastOrder(snapshot);
-              setRoute('order-confirmation');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              pushRoute('order-confirmation', { productSlug: null });
             }}
           />
         )}
@@ -463,7 +601,7 @@ export default function App() {
               setCart([]);
               handleNavigate('home');
             }}
-            onEditOrder={() => handleNavigate('checkout')}
+            onEditOrder={() => pushRoute('checkout', { productSlug: null })}
           />
         )}
 
@@ -506,8 +644,7 @@ export default function App() {
         onOpenProduct={handleOpenProduct}
         onOpenFullCheckout={() => {
           setCartOpen(false);
-          setRoute('checkout');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          pushRoute('checkout', { productSlug: null });
         }}
       />
 

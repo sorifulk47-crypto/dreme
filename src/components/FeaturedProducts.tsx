@@ -80,7 +80,7 @@ export function FeaturedProducts({
               : 'No matching products found'}
           </p>
           <p className="mt-2 text-sm text-[#A9A295]">
-            Add new products anytime from the Admin panel, or clear the filter to view active items.
+            Clear your filter or try a different search keyword to browse available products.
           </p>
           <button
             type="button"

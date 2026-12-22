@@ -6,7 +6,6 @@ import {
   Menu,
   MessageCircle,
   Search,
-  Settings,
   ShoppingCart,
   Truck,
   User,
@@ -107,13 +106,14 @@ export function Header({
     <>
       {/* Top Announcement Bar matching approved design */}
       <div className="bg-[#0B0A07] border-b border-[#D4AF37]/25 text-[#F5E6B3]">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-8 sm:h-9 flex items-center justify-between gap-2 text-[10px] sm:text-xs">
-          <div className="flex items-center gap-1 min-w-0 truncate">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-8 sm:h-9 flex flex-nowrap items-center justify-between gap-2 text-[11px] sm:text-xs overflow-hidden">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <Truck className="w-3.5 h-3.5 text-[#F2B933] shrink-0" />
-            <span className="truncate">{STORE_CONFIG.freeShippingText}</span>
+            <span className="sm:hidden truncate font-medium">Free Shipping ₹999+</span>
+            <span className="hidden sm:inline truncate">{STORE_CONFIG.freeShippingText}</span>
           </div>
 
-          <p className="hidden md:block text-[#F5D77A] font-medium tracking-wide whitespace-nowrap">
+          <p className="hidden md:block text-[#F5D77A] font-medium tracking-wide whitespace-nowrap shrink-0">
             {STORE_CONFIG.announcementCenter}
           </p>
 
@@ -123,7 +123,7 @@ export function Header({
               onClick={onOpenTrackOrder}
               className="inline-flex items-center gap-1 text-[#F5E6B3] hover:text-[#FFE082] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Clock className="w-3.5 h-3.5 text-[#F2B933]" />
+              <Clock className="w-3.5 h-3.5 text-[#F2B933] shrink-0" />
               <span className="hidden sm:inline">Track Order</span>
               <span className="sm:hidden">Track</span>
             </button>
@@ -401,20 +401,6 @@ export function Header({
                 </button>
               );
             })}
-
-            {/* Admin Panel Link */}
-            <button
-              type="button"
-              onClick={() => handleNavClick('admin')}
-              className={`ml-2 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md text-[13px] font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                currentRoute === 'admin'
-                  ? 'bg-gradient-to-b from-[#FFE082] to-[#E5A924] text-[#0B0A07] border-transparent font-semibold'
-                  : 'border-[#D4AF37]/40 text-[#F5D77A] hover:border-[#F5D77A] hover:bg-[#19160E]'
-              }`}
-            >
-              <Settings className="w-3.5 h-3.5" />
-              <span>Admin</span>
-            </button>
           </nav>
         </div>
 
@@ -455,16 +441,6 @@ export function Header({
                     {item.label}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('admin')}
-                  className={`py-2.5 text-left text-sm font-medium inline-flex items-center gap-2 cursor-pointer ${
-                    currentRoute === 'admin' ? 'text-[#F5D77A]' : 'text-[#E5C76B]'
-                  }`}
-                >
-                  <Settings className="w-4 h-4" />
-                  Admin Panel (Manage Products & Photos)
-                </button>
               </nav>
             </div>
           </div>

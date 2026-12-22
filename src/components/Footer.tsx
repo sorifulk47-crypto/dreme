@@ -67,8 +67,7 @@ export function Footer({ categories, onNavigate }: FooterProps) {
                   ['new-arrivals', 'New Arrivals'],
                   ['offers', 'Offers'],
                   ['about', 'About Us'],
-                  ['contact', 'Contact Us'],
-                  ['admin', 'Admin Panel'],
+                  ['contact', 'Contact / WhatsApp Support'],
                 ] as [PageRoute, string][]
               ).map(([route, label]) => (
                 <li key={route}>
@@ -92,9 +91,10 @@ export function Footer({ categories, onNavigate }: FooterProps) {
               {(
                 [
                   ['shipping', 'Shipping Policy'],
-                  ['returns', 'Return & Refund Policy'],
+                  ['returns', 'Refund / Return Policy'],
                   ['privacy', 'Privacy Policy'],
                   ['terms', 'Terms & Conditions'],
+                  ['contact', 'Contact / WhatsApp Support'],
                 ] as [PageRoute, string][]
               ).map(([route, label]) => (
                 <li key={route}>

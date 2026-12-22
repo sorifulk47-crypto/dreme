@@ -29,6 +29,8 @@ export interface Product {
   description: string;
   tagline?: string;
   highlights: string[];
+  specifications?: { label: string; value: string }[];
+  usageGuide?: string[];
   imageUrl: string;
   heroImageUrl?: string;
   isBestSeller?: boolean;
