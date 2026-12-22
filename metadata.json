@@ -1,0 +1,6 @@
+{
+  "name": "Dream Shop",
+  "description": "Everything You Love, One Place. Shop curated essentials including Magic Book for Kids (₹449) with Cash on Delivery and fast WhatsApp ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
