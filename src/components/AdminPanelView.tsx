@@ -602,7 +602,7 @@ export function AdminPanelView({
                       onChange={(e) =>
                         setEditing({ ...editing, heroImageUrl: e.target.value })
                       }
-                      placeholder="/images/hero-magic-book-scene.jpg"
+                      placeholder="/images/hero-magic-book-scene-hd.jpg"
                       className={inputClass}
                     />
                   )}

@@ -13,7 +13,7 @@ export function HeroBanner({
   onOrderNow,
   onViewDetails,
 }: HeroBannerProps) {
-  const heroSrc = product.heroImageUrl || product.imageUrl || '/images/hero-magic-book-scene.jpg';
+  const heroSrc = product.heroImageUrl || product.imageUrl || '/images/hero-magic-book-scene-hd.jpg';
 
   // Split title cleanly for the bold 2-line display look ("Magic Book" / "for Kids")
   const words = product.name.split(' ');

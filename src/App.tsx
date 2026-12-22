@@ -66,14 +66,41 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [lastOrder, setLastOrder] = useState<OrderSnapshot | null>(null);
 
+  const upgradeImageUrl = (url?: string): string | undefined => {
+    const map: Record<string, string> = {
+      '/images/prod-magic-book.jpg': '/images/prod-magic-book-hd.jpg',
+      '/images/hero-magic-book-scene.jpg': '/images/hero-magic-book-scene-hd.jpg',
+      '/images/prod-premium-attar.jpg': '/images/prod-premium-attar-hd.jpg',
+      '/images/prod-kitchen-blender.jpg': '/images/prod-kitchen-blender-hd.jpg',
+      '/images/prod-wireless-earbuds.jpg': '/images/prod-wireless-earbuds-hd.jpg',
+      '/images/cat-perfume.jpg': '/images/cat-perfume-hd.jpg',
+      '/images/cat-appliances.jpg': '/images/cat-appliances-hd.jpg',
+      '/images/cat-books.jpg': '/images/cat-books-hd.jpg',
+      '/images/cat-electronics.jpg': '/images/cat-electronics-hd.jpg',
+      '/images/cat-fashion.jpg': '/images/cat-fashion-hd.jpg',
+      '/images/cat-kitchen.jpg': '/images/cat-kitchen-hd.jpg',
+      '/images/cat-gifts.jpg': '/images/cat-gifts-hd.jpg',
+    };
+    return url ? map[url] ?? url : url;
+  };
+
   const [products, setProducts] = useState<Product[]>(() => {
     const saved = readStorage<Product[]>(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
-    return Array.isArray(saved) && saved.length > 0 ? saved : DEFAULT_PRODUCTS;
+    if (!Array.isArray(saved) || saved.length === 0) return DEFAULT_PRODUCTS;
+    return saved.map((item) => ({
+      ...item,
+      imageUrl: upgradeImageUrl(item.imageUrl) ?? item.imageUrl,
+      heroImageUrl: upgradeImageUrl(item.heroImageUrl),
+    }));
   });
 
   const [categories, setCategories] = useState<Category[]>(() => {
     const saved = readStorage<Category[]>(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
-    return Array.isArray(saved) && saved.length > 0 ? saved : DEFAULT_CATEGORIES;
+    if (!Array.isArray(saved) || saved.length === 0) return DEFAULT_CATEGORIES;
+    return saved.map((cat) => ({
+      ...cat,
+      imageUrl: upgradeImageUrl(cat.imageUrl),
+    }));
   });
 
   // Start with Magic Book for Kids pre-loaded in cart (qty 1) matching approved design!
